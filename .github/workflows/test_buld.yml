@@ -1,17 +1,30 @@
 name: Test Builds
 on:
-    push:
-    workflow_dispatch:
-    schedule:
-        - cron:  '27 15 * * 3'
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 15 * * 3'
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-            - run: ./spm install openssl
-            - run: ./spm install curl
-            - run: ./spm install python3
-            - run: ./spm install git
-            - run: ./spm install golang122
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:20.04", "ubuntu:22.04"]
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install build dependencies
+        run: |
+          rm -rf /var/lib/apt/lists/*
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y --no-install-recommends \
+            build-essential curl ca-certificates git tar gzip bzip2 xz-utils \
+            autoconf automake libtool pkg-config perl m4 patch file
+      - uses: actions/checkout@v4
+      - run: ./spm install openssl
+      - run: ./spm install curl
+      - run: ./spm install python3
+      - run: ./spm install git
+      - run: ./spm install golang122
